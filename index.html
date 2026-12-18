@@ -171,7 +171,8 @@ tbody tr:last-child td{border-bottom:none}
   font-size:16px;font-weight:700;line-height:26px;text-align:center;
 }
 .med.marcado .med-check{background:var(--verde);border-color:var(--verde);color:#04150a}
-.med-nome{font-weight:700;font-size:17.5px;line-height:1.2;min-width:0}
+.med-nome{font-weight:700;font-size:clamp(15px,4.4vw,17.5px);line-height:1.2;min-width:0}
+.med-nome .med-titulo{white-space:nowrap}
 .med-nome small{display:block;font-weight:600;font-size:12.5px;color:var(--muted);margin-top:2px}
 .med-badge{
   margin-left:auto;flex:0 0 auto;padding:7px 13px;border-radius:999px;
@@ -182,6 +183,11 @@ tbody tr:last-child td{border-bottom:none}
 .med-corpo{padding:2px 14px 14px}
 .med-corpo .modo{margin-bottom:12px}
 .med-info{margin:12px 2px 0;font-size:14.5px;font-weight:600;color:var(--muted)}
+.med-info.destaque{
+  margin:12px 0 0;padding:12px 14px;border-radius:12px;
+  background:var(--verde-escuro);border:1px solid #2e5c40;
+  color:#c9f2d8;font-size:17px;font-weight:700;text-align:center;line-height:1.35;
+}
 .med-conta{
   margin:6px 2px 0;font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
   font-size:13.5px;color:var(--muted);overflow-wrap:anywhere;
@@ -546,13 +552,13 @@ ligarAbas("#area-geral nav.subabas button", function(b){
    o que muda na requisição (vazão e puro/diluído). */
 var MEDICAMENTOS = [
   {nome:"Fentanila", detalhe:"puro · ampola 10 mL", ampola:"10", modo:"puro", solucao:"", ampSolucao:""},
-  {nome:"Midazolam", detalhe:"puro 10 mL · diluído 200 mL", ampola:"10", modo:"puro", solucao:"200", ampSolucao:"4",
+  {nome:"Midazolam", detalhe:"puro 10 mL · diluído: 4 amp + 160 mL = 200 mL", ampola:"10", modo:"puro", solucao:"200", ampSolucao:"4",
    infoDiluido:"Diluído · 4 amp + 160 mL de soro = 200 mL"},
   {nome:"Dexmedetomidina", detalhe:"Precedex · 2 amp / 100 mL", ampola:"2", modo:"diluido", solucao:"100", ampSolucao:"2"},
   {nome:"Propofol", detalhe:"puro · ampola 10 ou 20 mL", ampola:"20", modo:"puro", solucao:"", ampSolucao:""},
   {nome:"Vasopressina", detalhe:"2 amp + 98 mL = 100 mL", ampola:"1", modo:"diluido", solucao:"100", ampSolucao:"2",
    infoDiluido:"Diluído · 2 amp + 98 mL de soro = 100 mL"},
-  {nome:"Norepinefrina", detalhe:"5 amp + 80 mL = 100 mL", ampola:"4", modo:"diluido", solucao:"100", ampSolucao:"5",
+  {nome:"Norepinefrina", detalhe:"5 amp + 80 mL de soro = 100 mL", ampola:"4", modo:"diluido", solucao:"100", ampSolucao:"5",
    infoDiluido:"Diluído · 5 amp + 80 mL de soro = 100 mL",
    presets:[
      {rotulo:"1 amp · 20 mL", amp:"1", sol:"20"},
@@ -588,7 +594,7 @@ MEDICAMENTOS.forEach(function(a){
   el.innerHTML =
     '<button type="button" class="med-cabeca" aria-pressed="false" aria-label="Marcar ' + a.nome + '">' +
       '<span class="med-check" aria-hidden="true">✓</span>' +
-      '<span class="med-nome">' + a.nome + '<small>' + a.detalhe + '</small></span>' +
+      '<span class="med-nome"><span class="med-titulo">' + a.nome + '</span><small>' + a.detalhe + '</small></span>' +
       '<span class="med-badge">Marcar</span>' +
     '</button>' +
     '<div class="med-corpo" hidden>' +
@@ -741,9 +747,15 @@ function atualizarMed(a){
   a.el.nota.textContent = notaTexto;
   a.el.nota.hidden = notaTexto === "";
 
+  a.el.info.classList.toggle("destaque", a.nome === "Norepinefrina" && a.modo === "diluido");
   if(a.modo === "puro"){
     var ampola = valorNum(a.ampola);
     a.el.info.textContent = ampola > 0 ? "Puro · ampola de " + fmt(ampola) + " mL" : "Puro · informe o volume da ampola";
+  } else if(a.nome === "Norepinefrina" && valorNum(a.solucao) > 0 && valorNum(a.ampSolucao) > 0 && valorNum(a.ampola) > 0){
+    var soroNora = valorNum(a.solucao) - valorNum(a.ampSolucao) * valorNum(a.ampola);
+    a.el.info.textContent = soroNora >= 0
+      ? "Diluição: " + fmt(valorNum(a.ampSolucao)) + " amp + " + fmt(soroNora) + " mL de soro = " + fmt(valorNum(a.solucao)) + " mL"
+      : a.infoDiluido;
   } else if(a.infoDiluido && valorNum(a.solucao) === valorNum(a.padrao.solucao) &&
             valorNum(a.ampSolucao) === valorNum(a.padrao.ampSolucao)){
     a.el.info.textContent = a.infoDiluido;
